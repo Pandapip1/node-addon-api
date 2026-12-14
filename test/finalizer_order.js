@@ -53,6 +53,26 @@ function test (binding) {
       assert.strictEqual(binding.finalizer_order.isExternalBasicFinalizerCalled(), true, 'Expected External basic finalizer to be called [after ticking]');
     },
 
+    'Finalizer Order - Reference released by a basic finalizer',
+    () => {
+      let holder = new binding.finalizer_order.Holder(binding.finalizer_order.createExternalBasicFinalizer());
+      holder = null;
+      global.gc();
+      global.gc();
+
+      if (isExperimental) {
+        assert.strictEqual(binding.finalizer_order.isExternalBasicFinalizerCalled(), true, 'Expected the external held by a collected ObjectWrap to be collected [before ticking]');
+      } else {
+        assert.strictEqual(binding.finalizer_order.isExternalBasicFinalizerCalled(), false, 'Expected the external held by a collected ObjectWrap to not be collected [before ticking]');
+      }
+    },
+    () => {
+      global.gc();
+    },
+    () => {
+      assert.strictEqual(binding.finalizer_order.isExternalBasicFinalizerCalled(), true, 'Expected the external held by a collected ObjectWrap to be collected [after ticking]');
+    },
+
     'Finalizer Order - External with Finalizer',
     () => {
       let ext = binding.finalizer_order.createExternalFinalizer();

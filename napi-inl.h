@@ -3655,12 +3655,20 @@ template <typename T>
 inline Reference<T>::~Reference() {
   if (_ref != nullptr) {
     if (!_suppressDestruct) {
-      // TODO(legendecas): napi_delete_reference should be invoked immediately.
-      // Fix this when https://github.com/nodejs/node/pull/55620 lands.
 #ifdef NODE_API_EXPERIMENTAL_HAS_POST_FINALIZER
-      Env().PostFinalizer(
-          [](Napi::Env env, napi_ref ref) { napi_delete_reference(env, ref); },
-          _ref);
+      // Node.js versions with https://github.com/nodejs/node/pull/55620 take a
+      // basic env in napi_delete_reference, so a reference can be deleted
+      // immediately, even from a basic finalizer. Older versions only allow
+      // deleting it after the garbage collection cycle.
+      if constexpr (std::is_invocable_v<decltype(napi_delete_reference),
+                                        node_addon_api_basic_env,
+                                        napi_ref>) {
+        napi_delete_reference(_env, _ref);
+      } else {
+        Env().PostFinalizer(
+            [](Napi::Env env, napi_ref ref) { napi_delete_reference(env, ref); },
+            _ref);
+      }
 #else
       napi_delete_reference(_env, _ref);
 #endif

@@ -55,6 +55,20 @@ class Test : public Napi::ObjectWrap<Test> {
 bool Test::basicFinalizerCalled = false;
 bool Test::finalizerCalled = false;
 
+class Holder : public Napi::ObjectWrap<Holder> {
+ public:
+  Holder(const Napi::CallbackInfo& info) : Napi::ObjectWrap<Holder>(info) {
+    held_ = Napi::Persistent(info[0]);
+  }
+
+  static void Initialize(Napi::Env env, Napi::Object exports) {
+    exports.Set("Holder", DefineClass(env, "Holder", {}));
+  }
+
+ private:
+  Napi::Reference<Napi::Value> held_;
+};
+
 bool externalBasicFinalizerCalled = false;
 bool externalFinalizerCalled = false;
 
@@ -132,6 +146,7 @@ Napi::Value PostFinalizerWithDataAndHint(const Napi::CallbackInfo& info) {
 Napi::Object InitFinalizerOrder(Napi::Env env) {
   Napi::Object exports = Napi::Object::New(env);
   Test::Initialize(env, exports);
+  Holder::Initialize(env, exports);
   exports["createExternalBasicFinalizer"] =
       Napi::Function::New(env, CreateExternalBasicFinalizer);
   exports["createExternalFinalizer"] =
